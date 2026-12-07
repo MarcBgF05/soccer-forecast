@@ -53,25 +53,36 @@ def _dc_log_likelihood(
     )
 
 
-def _data_paths() -> tuple[Path, Path]:
-    """Read configured CSV paths, falling back to this repository's datasets."""
-    load_dotenv()
-    first_season = Path(os.getenv("SP_2025_2026", PROJECT_ROOT / "datasets" / "sp_2526.csv"))
-    second_season = Path(os.getenv("SP_2026_2027", PROJECT_ROOT / "datasets" / "sp_2627.csv"))
-    missing = [str(path) for path in (first_season, second_season) if not path.is_file()]
+def _is_remote_source(source: str) -> bool:
+    """Return whether a dataset source is an HTTP(S) or Google Cloud Storage URI."""
+    return source.startswith(("http://", "https://", "gs://"))
+
+
+def _data_sources() -> tuple[str, str]:
+    """Return local paths or remote URLs configured for the historical datasets."""
+    load_dotenv(PROJECT_ROOT / "soccer_forecast_agent" / ".env")
+    defaults = (
+        PROJECT_ROOT / "datasets" / "SP_2025_2026.csv",
+        PROJECT_ROOT / "datasets" / "SP_2026_2027.csv",
+    )
+    sources = (
+        os.getenv("SP_2025_2026", str(defaults[0])),
+        os.getenv("SP_2026_2027", str(defaults[1])),
+    )
+    missing = [source for source in sources if not _is_remote_source(source) and not Path(source).is_file()]
     if missing:
         raise FileNotFoundError(f"No se encontraron los archivos de partidos: {', '.join(missing)}")
-    return first_season, second_season
+    return sources
 
 
 def _load_match_data() -> pd.DataFrame:
     """Load, clean and time-weight the configured historical results."""
     frames = []
-    for path in _data_paths():
-        frame = pd.read_csv(path)
+    for source in _data_sources():
+        frame = pd.read_csv(source)
         missing_columns = REQUIRED_COLUMNS.difference(frame.columns)
         if missing_columns:
-            raise ValueError(f"{path} no contiene las columnas requeridas: {sorted(missing_columns)}")
+            raise ValueError(f"{source} no contiene las columnas requeridas: {sorted(missing_columns)}")
         frames.append(frame[["Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG"]])
 
     data = pd.concat(frames, ignore_index=True).rename(

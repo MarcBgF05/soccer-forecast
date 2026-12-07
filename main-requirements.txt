@@ -1,33 +1,15 @@
-# Machine Learning
+# Modelo Dixon-Coles
+numpy
 pandas
-matplotlib
-scikit-learn
-numpy 
-seaborn
 scipy
-statsmodels
 
-# Google Adk 
+# Agente y configuración
 google-adk
-pydantic
-# google-cloud-aiplatform[adk,agent_engines]
-litellm
-
-# extras
 python-dotenv
-python-docx>=0.8.11
 
-# oauth
-google-api-python-client 
-google-auth-httplib2 
-google-auth-oauthlib
+# Lectura de datasets desde Google Cloud Storage
+gcsfs
 
-# Some extra libraries for working with langchain and LLMs
-langchain
-langchain-openai
-langchain-google-genai
-langchain-core  
-
-# To create a chat 
+# Interfaz web
 streamlit
 
